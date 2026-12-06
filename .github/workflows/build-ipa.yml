@@ -1,0 +1,28 @@
+name: Build TrollStore IPA
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile & Package TrollStore IPA
+        run: |
+          mkdir -p Payload/HelloTroll.app
+          xcrun -sdk iphoneos swiftc \
+            -target arm64-apple-ios15.0 \
+            -parse-as-library \
+            Sources/HelloTrollApp.swift \
+            -o Payload/HelloTroll.app/HelloTroll
+          cp Info.plist Payload/HelloTroll.app/Info.plist
+          codesign --force --sign - --entitlements entitlements.plist Payload/HelloTroll.app/HelloTroll
+          zip -qr HelloTroll.ipa Payload
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HelloTroll-IPA
+          path: HelloTroll.ipa
